@@ -1,0 +1,48 @@
+model: mccg
+dataset: university
+name: mccg_university
+
+# MCCG (TCSVT 2024) — verbatim port.
+# Model + losses + optimizer + scheduler all live byte-faithful with
+# RefPaperMethod/MCCG-main/.  Only the framework integration layer
+# (forward signature, `if model == 'mccg'` optimizer branch) is custom;
+# the algorithm body sits unchanged in models/mccg_pkg/.  See ADAPTING.md §0.
+#
+# Per ADAPTING.md §0.2: this method's GeoDataset iterates classes (701)
+# identically to MCCG-main's Dataloader_University (it's the same protocol),
+# so num_epochs maps 1:1 — no rescaling needed (unlike CAMP / Sample4Geo).
+# Reference run RefPaperMethod/MCCG-main reached
+#   D→S R@1 89.73 ± 0.20, AP 91.41 ± 0.15   (paper s=256: 89.40 / 91.05)
+#   S→D R@1 94.10 ± 0.18, AP 89.45 ± 0.22   (paper s=256: 95.01 / 89.49)
+# with s=384 + 200 epoch + bs=8 + 3 seeds (42/123/2024) on University-1652.
+
+data_dir: "{data_root}/University-Release/train"
+pretrained_path: ./pretrained/vit_small_p16_224-15ec54c9.pth   # unused for MCCG (uses ConvNeXt-Tiny via timm)
+
+gpu_ids: "0"
+num_worker: 4
+
+# Image size — paper / MCCG-main run.sh default is 256, but our reference
+# reproduction (RefPaperMethod/MCCG-main/EXPERIMENT_LOG.md §4) shows s=384
+# is slightly better on D→S (+0.33 R@1, +0.36 AP) and on par for S→D.
+h: 384
+w: 384
+
+batchsize: 8                # MCCG-main run.sh default
+pad: 10                     # MCCG-main make_dataloader: Pad(10)
+erasing_p: 0.5              # MCCG-main: RandomErasing(p=0.5)
+color_jitter: true          # MCCG-main: ColorJitter(0.1, 0.1, 0.1, hue=0)
+DA: true                    # MCCG-main: prepends ImageNetPolicy AutoAugment
+sample_num: 1               # MCCG-main Sampler_University default
+
+block: 2                    # MCCG-main train.py default → 2 MCB heads + classifier1 = 3 classifiers
+
+num_epochs: 200             # MCCG-main run.sh default
+lr: 0.01                    # MCCG-main run.sh default
+steps: [80, 120]            # MCCG-main train.py default MultiStepLR milestones
+warm_epoch: 0               # MCCG-main run.sh has no warmup phase
+triplet_loss: 0.3           # MCCG-main run.sh default — batch-hard margin
+kl_loss: false              # MCCG-main: opt.kl_loss defaults to False
+autocast: true              # MCCG-main: opt.autocast defaults to True (AMP)
+grad_clip: 0                # MCCG-main does no gradient clipping; explicit 0 here to override the framework default (5.0).  See ADAPTING.md §2.1.
+views: 2                    # satellite + drone, share single backbone

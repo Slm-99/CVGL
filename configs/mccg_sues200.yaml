@@ -1,0 +1,41 @@
+model: mccg
+dataset: sues200
+name: mccg_sues200
+
+# MCCG (TCSVT 2024) — verbatim port (see configs/mccg_university.yaml header).
+# This config is the SUES-200 counterpart.  Same algorithm, smaller class set
+# (120 train / 80 test with --official_split per ADAPTING.md §2.6.1).
+
+data_dir: "{data_root}/SUES-200/train"
+pretrained_path: ./pretrained/vit_small_p16_224-15ec54c9.pth   # unused (ConvNeXt-Tiny via timm)
+
+gpu_ids: "0"
+num_worker: 4
+
+# Image size — kept at s=384 matching the University-1652 config; SUES-200
+# also benefits from higher resolution per MCCG paper's observation that
+# larger inputs help fine-grained ConvNeXt features.
+h: 384
+w: 384
+
+batchsize: 8                # MCCG-main run.sh default
+pad: 10                     # MCCG-main make_dataloader: Pad(10)
+erasing_p: 0.5              # MCCG-main: RandomErasing(p=0.5)
+color_jitter: true          # MCCG-main: ColorJitter(0.1, 0.1, 0.1, hue=0)
+DA: true                    # MCCG-main: prepends ImageNetPolicy AutoAugment
+sample_num: 1
+
+block: 2                    # MCCG-main train.py default
+
+# SUES-200 has fewer classes (120) than U-1652 (701), so each epoch is ~6×
+# shorter in gradient steps.  We keep epoch=200 (MCCG-main default) and let
+# the MultiStepLR milestones reduce LR at the same fractional epochs.
+num_epochs: 200
+lr: 0.01
+steps: [80, 120]
+warm_epoch: 0
+triplet_loss: 0.3
+kl_loss: false
+autocast: true
+grad_clip: 0                # MCCG-main does no grad clip; override framework default.
+views: 2

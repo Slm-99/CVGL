@@ -1,0 +1,30 @@
+model: safe
+dataset: university
+name: safe_university
+
+data_dir: "{data_root}/University-Release/train"
+pretrained_path: ./pretrained/vit_small_p16_224-15ec54c9.pth
+
+gpu_ids: "0"
+num_worker: 4
+
+h: 256
+w: 256
+batchsize: 8
+pad: 0
+erasing_p: 0.0
+color_jitter: false
+DA: false
+sample_num: 2     # 对齐参考实验 run_u1652_3seed.sh（--sample_num 2）
+
+block: 4          # 环形分区数（原论文默认值）
+
+num_epochs: 120
+lr: 0.01          # 与原论文一致；optimizer 自动为 FAM/backbone/head 分配差异化LR
+steps: [70, 110]
+warm_epoch: 0     # 对齐参考实验（参考无 loss warmup）
+triplet_loss: 0   # 对齐参考实验（参考 3-seed 跑的是 triplet 关闭）
+kl_loss: false
+autocast: true
+grad_clip: 0      # 对齐参考实验（原版 train.py 无梯度裁剪）
+views: 2

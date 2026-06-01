@@ -1,0 +1,45 @@
+model: camp
+dataset: university
+name: camp_university
+
+# CAMP (TGRS 2024) — verbatim port.
+# Algorithm (model + loss + optimizer + scheduler + per-step logic) is
+# byte-faithful with RefPaperMethod/CAMP-main/.  See ADAPTING.md §0.
+# Only the framework integration layer (forward signature, data wiring,
+# `is_camp` dispatch) is custom; everything else lives in
+# models/camp_pkg/ unchanged.
+#
+# Per ADAPTING.md §0.2: framework's GeoDataset iterates **classes** (701 for
+# U-1652), CAMP-main's U1652DatasetTrain iterates **drone pairs** (37854).
+# To match CAMP-main's total gradient steps (~1577 with batch=24, 1 epoch),
+# we run num_epochs = round(37854 / 701) ≈ 54 here.
+
+data_dir: "{data_root}/University-Release/train"
+pretrained_path: ./pretrained/vit_small_p16_224-15ec54c9.pth   # ignored
+
+gpu_ids: "0"
+num_worker: 4
+
+h: 384                  # CAMP-main img_size
+w: 384
+batchsize: 24           # CAMP-main per-GPU batch (single 4090 fits, ~21 GB)
+pad: 0
+erasing_p: 0.0          # framework default off
+color_jitter: false
+DA: false
+sample_num: 1
+
+block: 2                # CAMP-main default for U-1652
+
+# CAMP-main config:
+#   epochs=1 with 37854 pairs / batch 24 ≈ 1577 steps.
+# Framework: 701 classes / batch 24 ≈ 29 steps per epoch.
+# 1577 / 29 ≈ 54 epochs to match total gradient updates.
+num_epochs: 54
+lr: 0.001                # CAMP-main AdamW lr
+warm_epoch: 0            # warmup is per-step inside cosine schedule (10%)
+triplet_loss: 0.0        # not in CAMP-main composite loss
+kl_loss: false
+autocast: true           # CAMP-main runs mixed_precision=True
+grad_clip: 100.0         # CAMP-main: clip_grad_value_(_, 100) — effectively off
+views: 2

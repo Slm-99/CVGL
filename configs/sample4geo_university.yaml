@@ -1,0 +1,47 @@
+model: sample4geo
+dataset: university
+name: sample4geo_university
+
+# Sample4Geo (ICCV 2023) — verbatim port.
+# Algorithm (backbone + InfoNCE + optimizer + scheduler + per-step logic) is
+# byte-faithful with RefPaperMethod/Sample4Geo-main/.  See ADAPTING.md §0.
+# Only the framework integration layer (forward signature, data wiring,
+# `is_sample4geo` dispatch) is custom; everything algorithm-side lives in
+# models/sample4geo_pkg/ unchanged.
+#
+# Per ADAPTING.md §0.2: framework's GeoDataset iterates **classes** (701 for
+# U-1652), Sample4Geo-main's U1652DatasetTrain iterates **drone pairs**
+# (37854). To match Sample4Geo-main's total gradient steps (~591 with
+# batch=64, 1 epoch), we run num_epochs ≈ round(37854 / 701) ≈ 54 here.
+
+data_dir: "{data_root}/University-Release/train"
+pretrained_path: ./pretrained/vit_small_p16_224-15ec54c9.pth   # ignored (timm pulls ConvNeXt from HF)
+
+gpu_ids: "0"
+num_worker: 4
+
+h: 384                  # Sample4Geo-main img_size (convnext_base.fb_in22k_ft_in1k_384)
+w: 384
+batchsize: 64           # Sample4Geo-main: 128 / GPU * 4 GPUs = 512 effective; here 1 × 4090 → 64
+pad: 0
+erasing_p: 0.0          # framework default off
+color_jitter: false
+DA: false
+sample_num: 1
+
+block: 4                # unused by Sample4Geo (no part-level heads), kept for framework contract
+grad_checkpointing: true   # fits 1 × 4090 24 GB at batch 64 with AMP on
+
+# Sample4Geo-main config (train_university.py:33-56):
+#   epochs=1 with 37854 pairs / batch 128 ≈ 296 steps (paper, 4-GPU).
+#   With batch 64 on 1 GPU it's 37854 / 64 ≈ 591 steps.
+# Framework: 701 classes / batch 64 ≈ 11 steps per epoch.
+# 591 / 11 ≈ 54 epochs to match total gradient updates.
+num_epochs: 54
+lr: 0.001                # Sample4Geo-main AdamW lr
+warm_epoch: 0            # warmup is per-step inside cosine schedule (10%)
+triplet_loss: 0.0        # not in Sample4Geo (single InfoNCE)
+kl_loss: false
+autocast: true           # Sample4Geo-main runs mixed_precision=True
+grad_clip: 100.0         # Sample4Geo-main: clip_grad_value_(_, 100) — effectively off
+views: 2

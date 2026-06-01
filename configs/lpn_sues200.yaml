@@ -1,0 +1,36 @@
+model: lpn
+dataset: sues200
+name: lpn_sues200
+
+# SUES-200 has 200 identities
+data_dir: "{data_root}/SUES-200/train"
+pretrained_path: ./pretrained/vit_small_p16_224-15ec54c9.pth
+
+gpu_ids: "0"
+num_worker: 4
+
+# Recipe mirrors lpn_university.yaml (官方 LPN run.sh,只是 SUES-200 数据集本身没有官方参考实验)。
+
+h: 256
+w: 256
+batchsize: 8          # 对齐官方 run.sh (was 16)
+pad: 10
+erasing_p: 0.0        # 对齐官方 (was 0.5)
+color_jitter: false   # 对齐官方 (was true)
+DA: false
+sample_num: 1
+
+block: 4
+share: true
+droprate: 0.75        # 官方 run.sh: --droprate=0.75
+
+num_epochs: 120
+lr: 0.001             # 官方 lr (train.py 走 _lpn_part_sum_loss,不再需要 ×block 补偿)
+                      # 注:SUES-200 没有 street/google 视角,LPN 必然降级为 2-view,无法严格对齐 3-view 官方设置
+steps: [80]           # 官方 StepLR step=80 (was [70, 110])
+warm_epoch: 0         # 对齐官方 (was 5)
+triplet_loss: 0       # 官方 LPN 无 triplet (was 0.3)
+kl_loss: false
+autocast: false       # 同 lpn_university.yaml:sum-loss + AMP 数值不稳
+grad_clip: 0          # 同 lpn_university.yaml:对齐官方,关掉裁剪
+views: 2

@@ -1,0 +1,44 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.ipynb_checkpoints/
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
+.fuse_hidden*
+
+# Claude Code per-user session artifacts (config, transcripts, etc.) —
+# created automatically under any directory you run claude from; never commit.
+.claude/
+
+# Runtime artifacts
+cache/
+pytorch_result.mat
+result.txt
+
+# Training outputs (large, regenerable)
+checkpoints/
+logs/
+
+# Pretrained weights (>100 MB; download separately, see docs)
+pretrained/*.pth
+pretrained/*.pt
+pretrained/*.bin
+
+# Datasets (machine-specific paths, large)
+data/University-Release/
+data/SUES-200/
+pretrained/
+results_backup_before_full_*/
+results_envcheck/
+# Local experiment backups
+backups/
+# Reference project runtime artifacts
+RefPaperMethod/**/checkpoints/
+RefPaperMethod/**/logs/
+RefPaperMethod/**/data/University-Release
+RefPaperMethod/**/models/pretrain_backbone/*.pth
+RefPaperMethod/**/models/pretrain_backbone/*.bin

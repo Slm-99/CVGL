@@ -1,0 +1,38 @@
+model: camp
+dataset: sues200
+name: camp_sues200
+
+# CAMP (TGRS 2024) — verbatim port for SUES-200.
+# See configs/camp_university.yaml for the design rationale + ADAPTING.md §0.
+#
+# SUES-200 has 120 train classes after --official_split (vs 701 for U-1652)
+# and ~50 drone images per class (similar density).  CAMP-main's SUES train
+# loop is the same pair-iteration as U-1652 → with batch 24, ~250 steps per
+# CAMP-main "epoch".  Framework: 120 / 24 = 5 steps per epoch → 250 / 5 ≈ 50
+# epochs to match total updates.
+
+data_dir: "{data_root}/SUES-200/train"
+pretrained_path: ./pretrained/vit_small_p16_224-15ec54c9.pth   # ignored
+
+gpu_ids: "0"
+num_worker: 4
+
+h: 384
+w: 384
+batchsize: 24
+pad: 0
+erasing_p: 0.0
+color_jitter: false
+DA: false
+sample_num: 1
+
+block: 2
+
+num_epochs: 50
+lr: 0.001
+warm_epoch: 0
+triplet_loss: 0.0
+kl_loss: false
+autocast: true
+grad_clip: 100.0
+views: 2

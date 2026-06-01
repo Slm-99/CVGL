@@ -1,0 +1,40 @@
+model: sample4geo
+dataset: sues200
+name: sample4geo_sues200
+
+# Sample4Geo on SUES-200 (NOT a setup the paper reports — Sample4Geo paper
+# only has U-1652 results among the 4 datasets we care about).  We mirror the
+# University-1652 recipe verbatim and let the framework's SUES-200 data
+# pipeline + per-height eval (test.py) take over.  See ADAPTING.md §0 / §2.7.
+#
+# Use scripts/prepare_data.py --official_split (120 train / 80 test) to stay
+# paper-comparable with SafeNet/FSRA/LPN/MCCG on SUES-200; see ADAPTING.md §2.6.1.
+
+data_dir: "{data_root}/SUES-200/train"
+pretrained_path: ./pretrained/vit_small_p16_224-15ec54c9.pth   # ignored
+
+gpu_ids: "0"
+num_worker: 4
+
+h: 384
+w: 384
+batchsize: 64
+pad: 0
+erasing_p: 0.0
+color_jitter: false
+DA: false
+sample_num: 1
+
+block: 4
+grad_checkpointing: true
+
+# SUES-200 official split: ~120 train classes. With batch 64 → 2 steps/epoch.
+# To roughly match the U-1652 budget of ~600 total steps, use 300 epochs.
+num_epochs: 300
+lr: 0.001
+warm_epoch: 0
+triplet_loss: 0.0
+kl_loss: false
+autocast: true
+grad_clip: 100.0
+views: 2

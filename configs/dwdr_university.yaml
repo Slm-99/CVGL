@@ -1,0 +1,61 @@
+model: dwdr
+dataset: university
+name: dwdr_university
+
+# DWDR (arXiv:2402.04566) — Swin-B + DWDR variant, verbatim port.
+# Model + paired-sampling datasets + decouple_loss all live byte-faithful with
+# RefPaperMethod/DWDR-main/ under models/dwdr_pkg/.  Only the framework
+# integration layer (twin-loader factory + 4-forward train step + DWDR's
+# composite g·CE + (1-g)·decouple loss) is custom; see ADAPTING.md §0.
+#
+# Reference run RefPaperMethod/DWDR-main reached
+#   D→S R@1 86.16 ± 0.10, AP 88.21 ± 0.09   (paper s=224: 86.41 / 88.41)
+#   S→D R@1 90.97 ± 0.53, AP 86.08 ± 0.23   (paper s=224: 91.30 / 86.02)
+# with s=224 + 120 epoch + bs=8 + 3 seeds (42/123/2024) on University-1652.
+
+data_dir: "{data_root}/University-Release/train"
+# Swin-B picks up its 22k pretrained weights from timm's HuggingFace mirror;
+# pretrained_path is unused by DWDR (kept for framework schema parity).
+pretrained_path: ./pretrained/vit_small_p16_224-15ec54c9.pth
+
+gpu_ids: "0"
+num_worker: 4
+
+# Image size 224 — Swin-B's native input resolution (matches DWDR-main's
+# swin-b config in run_mul_gpu_view.sh).
+h: 224
+w: 224
+
+batchsize: 8                # DWDR-main run_mul_gpu_view.sh swin-b default
+pad: 10                     # DWDR-main: Pad(10) on both branches
+erasing_p: 0                # DWDR-main: no RandomErasing in the swin-b config
+color_jitter: false         # DWDR-main: no ColorJitter in the swin-b config
+DA: false                   # DWDR-main: no AutoAugment in the swin-b config
+sample_num: 1               # unused by make_dataset_dwdr (kept for schema parity)
+
+droprate: 0.75              # DWDR-main: --droprate 0.75
+block: 1                    # unused by DWDR (single-head); kept for schema parity
+
+num_epochs: 120             # DWDR-main: num_epochs=120 (moving_avg>=1.0 branch)
+lr: 0.005                   # DWDR-main: --lr 0.005 for swin-b
+steps: [80]                 # MultiStepLR([80])  ≡ DWDR-main's StepLR(step_size=80, gamma=0.1)
+warm_epoch: 0               # DWDR-main: no warmup
+triplet_loss: 0             # DWDR doesn't use triplet loss
+kl_loss: false              # DWDR doesn't use KL between paired heads
+views: 2                    # satellite + drone, single shared swin-b backbone
+
+# DWDR composite loss coefficients (RefPaperMethod/DWDR-main/run_mul_gpu_view.sh ## swin-b + DWDR ## block)
+dwdr_g:     0.9             # loss = g * CE + (1-g) * decouple
+dwdr_lambd: 0.002           # off-diagonal weight in decouple_loss
+dwdr_scale: 0.03125         # 1/32 — multiplicative scale on on/off diag terms
+dwdr_e1:    1               # adaptive exponent on on-diagonal
+dwdr_e2:    1               # adaptive exponent on off-diagonal
+
+# autocast: DWDR-main uses fp16 via legacy apex amp; we route through native
+# torch.amp (same convention as the RefPaperMethod reproduction).  Swin-B
+# autocast is safe (no sum-loss explosion).  See ADAPTING.md §2.4.
+autocast: true
+# grad_clip: DWDR-main does NO gradient clipping; the framework default is
+# 5.0, which would silently kneecap DWDR. Explicit 0 disables it.
+# See ADAPTING.md §2.1.
+grad_clip: 0

@@ -1,0 +1,46 @@
+model: dwdr
+dataset: sues200
+name: dwdr_sues200
+
+# DWDR (arXiv:2402.04566) — Swin-B + DWDR variant, verbatim port.
+# See configs/dwdr_university.yaml for the design rationale and reference
+# results.  This SUES-200 config keeps every algorithm coefficient identical;
+# only data_dir / num_worker / batchsize follow the framework's SUES-200
+# convention.  SatData/DroneData iterate drone/<cls>/<height>/*.jpg recursively
+# (the pair-sample fallback in image_folder.py handles the nested layout).
+
+data_dir: "{data_root}/SUES-200/train"
+pretrained_path: ./pretrained/vit_small_p16_224-15ec54c9.pth
+
+gpu_ids: "0"
+num_worker: 4
+
+h: 224
+w: 224
+
+batchsize: 8
+pad: 10
+erasing_p: 0
+color_jitter: false
+DA: false
+sample_num: 1
+
+droprate: 0.75
+block: 1
+
+num_epochs: 120
+lr: 0.005
+steps: [80]
+warm_epoch: 0
+triplet_loss: 0
+kl_loss: false
+views: 2
+
+dwdr_g:     0.9
+dwdr_lambd: 0.002
+dwdr_scale: 0.03125
+dwdr_e1:    1
+dwdr_e2:    1
+
+autocast: true
+grad_clip: 0

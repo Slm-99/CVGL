@@ -1,0 +1,30 @@
+model: fsra
+dataset: university
+name: fsra_university
+
+data_dir: "{data_root}/University-Release/train"
+pretrained_path: ./pretrained/vit_small_p16_224-15ec54c9.pth
+
+gpu_ids: "0"
+num_worker: 4
+
+h: 512                # 对齐论文最优 k=1, s=512（Table II `Ours(k=1, s=512)`）
+w: 512                # 同上
+batchsize: 8
+pad: 0
+erasing_p: 0.0
+color_jitter: false
+DA: false
+sample_num: 1         # k=1
+
+block: 3              # 对齐官方 train_test_local.sh
+
+num_epochs: 120
+lr: 0.01
+steps: [70, 110]
+warm_epoch: 0         # 对齐官方
+triplet_loss: 0.3
+kl_loss: false
+autocast: true
+grad_clip: 0          # 对齐官方;FSRA 原 train.py 不做梯度裁剪
+views: 2

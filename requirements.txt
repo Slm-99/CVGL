@@ -1,0 +1,20 @@
+# CVGL — Python dependencies
+# Reference dev environment: Python 3.11, PyTorch 2.10 + CUDA, single NVIDIA RTX 4090.
+# Install PyTorch matching your CUDA version first (https://pytorch.org), then `pip install -r requirements.txt`.
+
+torch>=2.0
+torchvision
+timm>=0.9          # ConvNeXt / Swin / ViT backbones (MCCG, CAMP, Sample4Geo, DWDR, FSRA, Safe-Net)
+numpy
+scipy             # evaluate_gpu.py reads the .mat feature dump
+PyYAML            # config loading
+Pillow            # image IO
+tqdm
+scikit-learn
+opencv-python     # used by Sample4Geo transforms
+albumentations    # used by Sample4Geo transforms
+transformers
+
+# Optional — only needed when training with `--fp16` via NVIDIA Apex.
+# The default mixed-precision path uses native torch.cuda.amp and needs nothing extra.
+# apex            # install from https://github.com/NVIDIA/apex

@@ -1,0 +1,38 @@
+model: lpn
+dataset: university
+name: lpn_university
+
+data_dir: "{data_root}/University-Release/train"
+pretrained_path: ./pretrained/vit_small_p16_224-15ec54c9.pth
+
+gpu_ids: "0"
+num_worker: 4
+
+# 严格对齐 RefPaperMethod/LPN-main/ run.sh recipe（ResNet-50, LPN block=4, 3-view + Google extra）。
+# 主项目已为 LPN 增补:
+#   - data/make_dataloader.py: make_dataset_3view (4 个独立 ImageFolder loader 各自 shuffle)
+#   - train.py: train_3view + _lpn_part_sum_loss (官方 one_LPN_output 的求和聚合)
+
+h: 256
+w: 256
+batchsize: 8          # 对齐官方 run.sh
+pad: 10
+erasing_p: 0.0        # 对齐官方
+color_jitter: false   # 对齐官方
+DA: false
+sample_num: 1         # 3-view 路径不用 sample_num（4 个独立 loader 各自 shuffle）
+
+block: 4
+share: true
+droprate: 0.75        # 官方 run.sh: --droprate=0.75
+
+num_epochs: 120
+lr: 0.001             # 官方 run.sh: --lr=0.001（train.py 走 _lpn_part_sum_loss,不再需要 ×block 补偿）
+steps: [80]           # 官方 StepLR step=80 gamma=0.1
+warm_epoch: 0         # 对齐官方
+triplet_loss: 0       # 官方 LPN 无 triplet
+kl_loss: false
+autocast: false       # 对齐参考:LPN-main 实测 fp32 训练数值更干净（sum-loss ≈ 100 会撑爆 AMP GradScaler）
+grad_clip: 0          # 官方 LPN 不做梯度裁剪;主项目默认 5.0 会频繁裁剪 sum-loss 的大梯度,压低有效 LR
+views: 3              # 3-view (satellite + street + drone)
+extra_Google: true    # 官方 --extra：把 google 当作第 4 个独立 loader
